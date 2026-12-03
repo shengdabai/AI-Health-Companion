@@ -38,6 +38,13 @@ npm test
 npm run build
 ```
 
-也可用 `docker compose up -d` 启动静态前端，再打开 `http://localhost:3000`。该镜像不包含模型服务。若要随镜像指定公开 API 地址，需在前端构建时配置 `VITE_AI_API_BASE_URL`。
+也可用 `docker compose up -d` 启动静态前端，再打开 `http://localhost:3000`。该镜像不包含模型服务。如需连接已启动的本机 API，请先按服务端指南允许 `http://localhost:3000`，再在仓库根目录运行：
+
+```bash
+docker compose build --build-arg VITE_AI_API_BASE_URL=http://127.0.0.1:8787
+docker compose up -d
+```
+
+API 地址由浏览器访问，须从浏览器所在的机器可达。只在容器启动时设置变量不会改变已构建的静态文件。
 
 如果这个项目对你有帮助，欢迎[赞助支持](https://github.com/sponsors/shengdabai)。
