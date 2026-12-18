@@ -27,15 +27,36 @@ VITE_AI_API_BASE_URL='http://127.0.0.1:8787' npm run dev
 
 只启动默认服务不会启用模型；供应商仍须按服务端指南配置。
 
+## 目录结构
+
+| 路径 | 用途 |
+| --- | --- |
+| [`src/`](src/) | React + TypeScript + Vite 前端（`pages/`、`components/`、`services/`、`types/`、`lib/`、`__tests__/`） |
+| [`server/`](server/) | 独立安装与验证的本机 Node BFF 服务端（[`server/README.md`](server/README.md)、`src/`、`test/`） |
+| [`docs/`](docs/) | API 合同与产品/技术文档（[`AI_API_CONTRACT.md`](docs/AI_API_CONTRACT.md) 等） |
+| [`Dockerfile`](Dockerfile)、[`docker-compose.yml`](docker-compose.yml)、[`docker/nginx.conf`](docker/nginx.conf) | 静态前端容器构建与 Nginx 配置 |
+| [`.env.example`](.env.example) | 前端公开环境变量示例 |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI 检查（TypeScript 类型检查、ESLint、Vitest 覆盖率测试与构建） |
+
 ## 维护与验证
 
 `src/` 是 React、TypeScript 与 Vite 前端，使用 Tailwind CSS；`server/` 是独立安装和验证的 Node 服务。前端检查在根目录执行：
 
 ```bash
+npm run check     # TypeScript 类型检查 (tsc -b --noEmit)
+npm run lint      # ESLint
+npm test          # Vitest 单元测试
+npm run build     # 生产构建 (tsc -b && vite build)
+npm run preview   # 本地预览构建产物
+```
+
+`server/` 服务端检查与测试可在 `server/` 目录独立运行：
+
+```bash
+cd server
+npm ci --ignore-scripts
 npm run check
-npm run lint
 npm test
-npm run build
 ```
 
 也可用 `docker compose up -d` 启动静态前端，再打开 `http://localhost:3000`。该镜像不包含模型服务。如需连接已启动的本机 API，请先按服务端指南允许 `http://localhost:3000`，再在仓库根目录运行：
@@ -48,3 +69,7 @@ docker compose up -d
 API 地址由浏览器访问，须从浏览器所在的机器可达。只在容器启动时设置变量不会改变已构建的静态文件。
 
 如果这个项目对你有帮助，欢迎[赞助支持](https://github.com/sponsors/shengdabai)。
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源许可。
