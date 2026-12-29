@@ -20,7 +20,14 @@ const isChatResponse = (value: unknown): value is ChatResponse => {
     && candidate.suggestions.every((item) => typeof item === 'string' && item.length <= 200);
 };
 
-export const askHealthQuestion = async (question: string): Promise<ChatResponse> => {
+export interface AskHealthOptions {
+  signal?: AbortSignal;
+}
+
+export const askHealthQuestion = async (
+  question: string,
+  options: AskHealthOptions = {},
+): Promise<ChatResponse> => {
   const normalizedQuestion = question.trim();
   if (!normalizedQuestion || normalizedQuestion.length > MAX_QUESTION_CHARS) {
     throw new ApiClientError('AI_API_INVALID_INPUT', '问题长度不符合要求。');
@@ -29,6 +36,7 @@ export const askHealthQuestion = async (question: string): Promise<ChatResponse>
   const response = await postOperation<{ question: string }, unknown>(
     'health-chat',
     { question: normalizedQuestion },
+    { signal: options.signal },
   );
 
   if (!isChatResponse(response)) {
