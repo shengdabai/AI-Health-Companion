@@ -243,7 +243,7 @@ export const PricingPage: React.FC = () => {
             无需信用卡、无需注册，立即体验健康问答与本地工具
           </p>
           <Link to="/chat">
-            <Button variant="primary" className="bg-white text-blue-700 hover:bg-gray-100">
+            <Button variant="inverse">
               开始免费体验 <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>

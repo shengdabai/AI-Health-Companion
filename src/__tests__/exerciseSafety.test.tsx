@@ -55,6 +55,26 @@ describe('exercise injury safety and duration arithmetic', () => {
     }
   });
 
+  it('excludes pushups, planks, and high-impact jogging when 颈部疼痛 is selected', () => {
+    const plan = generateSafeExercisePlan({
+      fitnessLevel: 'intermediate',
+      timeAvailable: 45,
+      exerciseFrequency: 3,
+      goals: ['general_fitness'],
+      preferredTypes: ['strength', 'cardio'],
+      equipment: [],
+      injuries: ['颈部疼痛'],
+      preferredTime: 'morning',
+    });
+    const allNames = plan.workoutSchedule.weeklyPlan.flatMap(day =>
+      day.exercises.map(ex => ex.name),
+    );
+    expect(allNames.length).toBeGreaterThan(0);
+    for (const name of allNames) {
+      expect(name).not.toMatch(/俯卧撑|平板支撑|慢跑/);
+    }
+  });
+
   it('excludes lumbar-loading moves when 腰部疼痛 is selected and stays non-empty under combined injuries', () => {
     const plan = generateSafeExercisePlan({
       fitnessLevel: 'beginner',

@@ -18,10 +18,12 @@ afterEach(() => {
 });
 
 describe('HealthChatPage safety alerts, CJK IME guard, and AbortController cancellation', () => {
-  it('does not show illegal 症状分析 copy and shows international emergency numbers', () => {
+  it('does not show illegal 症状分析 copy, hides 0% confidence badge on welcome message, and shows international emergency numbers', () => {
+    vi.stubEnv('VITE_AI_API_BASE_URL', '');
     render(<MemoryRouter><HealthChatPage /></MemoryRouter>);
     expect(document.body.textContent || '').not.toContain('症状分析');
     expect(document.body.textContent || '').not.toContain('用药指导');
+    expect(screen.queryByText(/模型自评（未校准）: 0%/)).not.toBeInTheDocument();
     expect(screen.getByText(/120 \/ 911 \/ 999 \/ 112/)).toBeInTheDocument();
   });
 

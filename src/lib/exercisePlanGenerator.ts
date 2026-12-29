@@ -40,7 +40,7 @@ const EXERCISE_LIBRARY: readonly ExerciseTemplate[] = [
     caloriesPerMin: 8,
     equipment: [],
     instructions: ['保持轻松节奏', '注意呼吸节律', '落地柔和避免重踩'],
-    contraindications: ['膝盖疼痛', '脚踝扭伤', '腰部疼痛'],
+    contraindications: ['膝盖疼痛', '脚踝扭伤', '腰部疼痛', '颈部疼痛'],
   },
   {
     id: 'ex-brisk-walk',
@@ -122,7 +122,7 @@ const EXERCISE_LIBRARY: readonly ExerciseTemplate[] = [
     caloriesPerMin: 5,
     equipment: [],
     instructions: ['保持身体呈一条直线', '核心收紧避免塌腰', '动作全程缓慢可控'],
-    contraindications: ['肩膀疼痛', '手腕疼痛', '腰部疼痛'],
+    contraindications: ['肩膀疼痛', '手腕疼痛', '腰部疼痛', '颈部疼痛'],
   },
   {
     id: 'ex-plank',
@@ -136,7 +136,7 @@ const EXERCISE_LIBRARY: readonly ExerciseTemplate[] = [
     caloriesPerMin: 4,
     equipment: ['瑜伽垫'],
     instructions: ['肩肘垂直对齐', '收紧腹部与臀部', '保持自然呼吸不憋气'],
-    contraindications: ['肩膀疼痛', '手腕疼痛', '腰部疼痛'],
+    contraindications: ['肩膀疼痛', '手腕疼痛', '腰部疼痛', '颈部疼痛'],
   },
   {
     id: 'ex-dead-bug',

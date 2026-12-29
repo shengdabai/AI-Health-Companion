@@ -33,6 +33,14 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveClass('text-gray-700');
   });
 
+  it('applies inverse variant with contrast-safe classes and no white-on-white collision', () => {
+    render(<Button variant="inverse">Inverse</Button>);
+    const btn = screen.getByRole('button');
+    expect(btn).toHaveClass('bg-white', 'text-blue-700');
+    expect(btn).not.toHaveClass('text-white');
+    expect(btn).not.toHaveClass('bg-blue-600');
+  });
+
   it('applies size variants', () => {
     const { rerender } = render(<Button size="sm">Small</Button>);
     expect(screen.getByRole('button')).toHaveClass('text-sm');

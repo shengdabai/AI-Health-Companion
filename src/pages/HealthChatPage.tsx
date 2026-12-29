@@ -532,7 +532,7 @@ const HealthChatPage: React.FC = () => {
                       }`}
                     >
                       <div className="whitespace-pre-wrap">{message.content}</div>
-                      {message.role === 'assistant' && message.confidenceScore < 1 && (
+                      {message.role === 'assistant' && !message.id.startsWith('welcome-') && message.confidenceScore < 1 && (
                         <div className="mt-2 flex items-center text-xs opacity-70">
                           <Star className="h-3 w-3 mr-1 flex-shrink-0" />
                           模型自评（未校准）: {Math.round(message.confidenceScore * 100)}%

@@ -2,8 +2,10 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { ContractError, isHttpOperation, OPERATIONS } from './contracts.js';
 import { providerReady, type ServerConfig } from './config.js';
 import {
+  checkLocalModeration,
+  checkUpstreamModeration,
   detectCrisisTriage,
-  findForbiddenByokFields,
+  inspectPayloadPolicy,
   moderateContent,
   type UpstreamModerationFn,
 } from './moderation.js';
@@ -18,6 +20,7 @@ type ErrorCode =
   | 'METHOD_NOT_ALLOWED'
   | 'UNSUPPORTED_MEDIA_TYPE'
   | 'PAYLOAD_TOO_LARGE'
+  | 'PAYLOAD_DEPTH_EXCEEDED'
   | 'MODERATION_BLOCKED'
   | 'MODERATION_UNAVAILABLE'
   | 'RATE_LIMITED'
@@ -238,15 +241,10 @@ export function createLocalAiServer(
       releaseBody();
     }
 
-    // Reject user BYOK / custom endpoint fields before contract schema parsing
-    const forbiddenFields = findForbiddenByokFields(rawBody);
-    if (forbiddenFields.length > 0) {
-      sendJson(
-        response,
-        422,
-        failure('MODERATION_BLOCKED', 'Custom API keys or provider endpoints are not allowed.', false),
-        origin,
-      );
+    // Fail-closed 422 on user BYOK/custom endpoint keys or excessive payload nesting depth BEFORE schema validation
+    const policyCheck = inspectPayloadPolicy(rawBody);
+    if (!policyCheck.ok) {
+      sendJson(response, 422, failure(policyCheck.code, policyCheck.message, false), origin);
       return;
     }
 
@@ -260,9 +258,9 @@ export function createLocalAiServer(
 
     const questionText = String(input.question);
 
-    // Input moderation (NSFW / jailbreak + optional fail-closed upstream moderation)
-    const inputVerdict = await moderateContent(questionText, 'input', config, deps.upstreamModeration);
-    if (inputVerdict.status === 'blocked') {
+    // 1. Deterministic local NSFW / jailbreak moderation (never blocks crisis terms)
+    const localInputVerdict = checkLocalModeration(questionText);
+    if (localInputVerdict.status === 'blocked') {
       sendJson(
         response,
         422,
@@ -271,20 +269,37 @@ export function createLocalAiServer(
       );
       return;
     }
-    if (inputVerdict.status === 'unavailable') {
+
+    // 2. Deterministic medical emergency & self-harm crisis triage BEFORE upstream moderation and BEFORE any LLM call
+    const crisis = detectCrisisTriage(questionText);
+    if (crisis) {
+      sendJson(response, 200, { ok: true as const, data: crisis.response }, origin);
+      return;
+    }
+
+    // 3. Optional upstream input moderation (fail-closed 503 on error/timeout, 422 on block)
+    const upstreamInputVerdict = await checkUpstreamModeration(
+      questionText,
+      'input',
+      config,
+      deps.upstreamModeration,
+    );
+    if (upstreamInputVerdict.status === 'blocked') {
+      sendJson(
+        response,
+        422,
+        failure('MODERATION_BLOCKED', 'Request was blocked by content safety policy.', false),
+        origin,
+      );
+      return;
+    }
+    if (upstreamInputVerdict.status === 'unavailable') {
       sendJson(
         response,
         503,
         failure('MODERATION_UNAVAILABLE', 'Content safety service is temporarily unavailable.', true),
         origin,
       );
-      return;
-    }
-
-    // Deterministic medical emergency & self-harm crisis triage BEFORE calling any LLM
-    const crisis = detectCrisisTriage(questionText);
-    if (crisis) {
-      sendJson(response, 200, { ok: true as const, data: crisis.response }, origin);
       return;
     }
 
@@ -331,7 +346,7 @@ export function createLocalAiServer(
       const raw = await Promise.race([actual, abortPromise(controller.signal)]);
       const data = spec.validateOutput(raw);
 
-      // Output moderation (fail-closed)
+      // Output moderation (hardened local + fail-closed upstream)
       const combinedOutput = [data.answer, ...data.suggestions].join('\n');
       const outputVerdict = await moderateContent(combinedOutput, 'output', config, deps.upstreamModeration);
       if (outputVerdict.status === 'blocked') {

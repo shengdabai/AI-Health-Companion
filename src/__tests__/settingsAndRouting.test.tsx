@@ -86,6 +86,10 @@ describe('Settings safety, localStorage prefill, and registered routes', () => {
     expect(document.body.textContent || '').not.toContain('专家在线咨询');
     const links = screen.getAllByRole('link');
     expect(links.some(a => a.getAttribute('href')?.includes('https://zturnsgo.com/pricing?pack=ai-health-companion'))).toBe(true);
+    const bottomCtaBtn = screen.getByRole('button', { name: /开始免费体验/ });
+    expect(bottomCtaBtn).toHaveClass('bg-white', 'text-blue-700');
+    expect(bottomCtaBtn).not.toHaveClass('text-white');
+    expect(bottomCtaBtn).not.toHaveClass('bg-blue-600');
   });
 
   it('renders /privacy, /terms, /help, and 404 fallback routes cleanly', () => {
