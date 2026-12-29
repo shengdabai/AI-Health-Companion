@@ -1,0 +1,23 @@
+# AI Health Companion (AI健康顾问)
+
+> Pure-digital, non-medical daily wellness education and lifestyle planning web software.
+
+Canonical URL: https://zturnsgo.com
+Contact: tony@zturnsgo.com
+
+## Medical & Safety Positioning
+- AI Health Companion is a **non-medical wellness and lifestyle planning software tool**.
+- It does **not** provide clinical diagnosis, symptom analysis, prescriptions, or human medical consulting.
+- Server-side fail-closed moderation blocks adult/NSFW content, jailbreak attempts, and user-supplied BYOK/custom API endpoints (HTTP 422).
+- Deterministic crisis triage intercepts acute medical emergencies (chest pain, stroke, severe dyspnea, anaphylaxis) and self-harm/suicide indicators before calling any LLM, returning international emergency numbers (`120 / 911 / 999 / 112`) and crisis support hotlines (`12320 / 988 / 111 / 116 123 / findahelpline.com`).
+
+## Core Pages & Digital Capabilities
+- [Home](https://zturnsgo.com/): Product overview, non-medical safety boundaries, and quick navigation.
+- [Wellness Q&A](https://zturnsgo.com/chat): Single-turn general wellness Q&A with server-side moderation, crisis triage, request cancellation, and clearly labeled offline reference notes.
+- [Nutrition Estimator](https://zturnsgo.com/nutrition): Local BMR/TDEE calorie estimation, safety blocking for unadapted clinical conditions/allergens, and `.md`/`.ics` export.
+- [Injury-Safe Exercise Planner](https://zturnsgo.com/exercise): Weekly workout schedule filtering contraindicated exercises for knee, lower-back, shoulder, wrist, ankle, and neck injuries, with accurate summed durations and `.md`/`.ics` export.
+- [Digital Pricing](https://zturnsgo.com/pricing): Pure-digital software plans (Free, Pro, Plus) with zero human consulting services.
+- [Settings & Local Profile](https://zturnsgo.com/settings): Browser-local health profile (with numeric range validation) and local reminder/accessibility preferences.
+- [Privacy Policy](https://zturnsgo.com/privacy): Local-first storage policy and server-held API key boundaries.
+- [Terms of Service](https://zturnsgo.com/terms): Non-medical terms and pure-digital delivery scope.
+- [Help Center](https://zturnsgo.com/help): Usage instructions, export guide, and support contact.

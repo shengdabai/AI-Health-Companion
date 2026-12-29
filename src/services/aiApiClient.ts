@@ -7,17 +7,32 @@ export type ApiErrorCode =
   | 'AI_API_INVALID_CONFIG'
   | 'AI_API_INVALID_INPUT'
   | 'AI_API_REQUEST_FAILED'
-  | 'AI_API_INVALID_RESPONSE';
+  | 'AI_API_INVALID_RESPONSE'
+  | 'AI_API_ABORTED';
+
+export interface ApiClientErrorMeta {
+  status?: number;
+  serverCode?: string;
+}
 
 export class ApiClientError extends Error {
   readonly code: ApiErrorCode;
   readonly retryable: boolean;
+  readonly status?: number;
+  readonly serverCode?: string;
 
-  constructor(code: ApiErrorCode, message: string, retryable = false) {
+  constructor(
+    code: ApiErrorCode,
+    message: string,
+    retryable = false,
+    meta: ApiClientErrorMeta = {},
+  ) {
     super(message);
     this.name = 'ApiClientError';
     this.code = code;
     this.retryable = retryable;
+    this.status = meta.status;
+    this.serverCode = meta.serverCode;
   }
 }
 
@@ -27,9 +42,10 @@ type ApiFailure = {
   error: { code: string; message: string; retryable: boolean };
 };
 
-interface RequestOptions {
+export interface RequestOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -139,6 +155,20 @@ export const postOperation = async <TInput, TOutput>(
   const baseUrl = getConfiguredApiBase();
   const endpoint = new URL(`v1/operations/${operation}`, baseUrl);
   const controller = new AbortController();
+  let abortedByCaller = false;
+
+  const onCallerAbort = () => {
+    abortedByCaller = true;
+    controller.abort();
+  };
+
+  if (options.signal) {
+    if (options.signal.aborted) {
+      throw new ApiClientError('AI_API_ABORTED', '已取消本次请求。', false);
+    }
+    options.signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+
   const timeout = globalThis.setTimeout(
     () => controller.abort(),
     options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -159,7 +189,17 @@ export const postOperation = async <TInput, TOutput>(
     try {
       payload = JSON.parse(body);
     } catch {
-      throw new ApiClientError('AI_API_INVALID_RESPONSE', 'AI 服务返回了无效响应。');
+      if (!response.ok) {
+        throw new ApiClientError(
+          'AI_API_REQUEST_FAILED',
+          '暂时无法获取 AI 回复。',
+          response.status >= 500 || response.status === 429,
+          { status: response.status },
+        );
+      }
+      throw new ApiClientError('AI_API_INVALID_RESPONSE', 'AI 服务返回了无效响应。', false, {
+        status: response.status,
+      });
     }
 
     if (isApiFailure(payload)) {
@@ -167,14 +207,20 @@ export const postOperation = async <TInput, TOutput>(
         'AI_API_REQUEST_FAILED',
         '暂时无法获取 AI 回复。',
         payload.error.retryable,
+        { status: response.status, serverCode: payload.error.code },
       );
     }
     if (!response.ok || !isApiSuccess<TOutput>(payload)) {
-      throw new ApiClientError('AI_API_INVALID_RESPONSE', 'AI 服务返回了无效响应。');
+      throw new ApiClientError('AI_API_INVALID_RESPONSE', 'AI 服务返回了无效响应。', false, {
+        status: response.status,
+      });
     }
 
     return payload.data;
   } catch (error) {
+    if (abortedByCaller) {
+      throw new ApiClientError('AI_API_ABORTED', '已取消本次请求。', false);
+    }
     if (error instanceof ApiClientError) throw error;
     throw new ApiClientError(
       'AI_API_REQUEST_FAILED',
@@ -183,5 +229,6 @@ export const postOperation = async <TInput, TOutput>(
     );
   } finally {
     globalThis.clearTimeout(timeout);
+    options.signal?.removeEventListener('abort', onCallerAbort);
   }
 };
