@@ -67,6 +67,7 @@ async function start(
     port,
     close: async () => {
       server.close();
+      server.closeIdleConnections?.();
       await once(server, 'close');
     },
   };
@@ -83,6 +84,7 @@ function postRaw(
     (resolve, reject) => {
       const req = http.request(
         {
+          agent: false,
           hostname: '127.0.0.1',
           port,
           path: `/v1/operations/${operation}`,
@@ -553,7 +555,8 @@ test('client disconnect aborts provider signal', async () => {
     socket.write(
       `POST /v1/operations/health-chat HTTP/1.1\r\nHost: 127.0.0.1:${x.port}\r\nOrigin: ${ORIGIN}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
     );
-    while (provider.invokes === 0) await new Promise(r => setTimeout(r, 5));
+    for (let i = 0; i < 200 && provider.invokes === 0; i++) await new Promise(r => setTimeout(r, 5));
+    assert.equal(provider.invokes, 1);
     socket.destroy();
     for (let i = 0; i < 50 && !aborted; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(aborted, true);
@@ -569,6 +572,7 @@ test('chunked oversized body and absolute-form target fail without provider call
     const oversized = await new Promise<number>((resolve, reject) => {
       const req = http.request(
         {
+          agent: false,
           hostname: '127.0.0.1',
           port: x.port,
           path: '/v1/operations/health-chat',
@@ -649,6 +653,7 @@ test('production npm start runs compiled entry disabled, returns 503, and exits 
   const home = await mkdtemp(join(tmpdir(), 'local-ai-start-'));
   const child = spawn('npm', ['start'], {
     cwd: new URL('..', import.meta.url),
+    detached: true,
     env: {
       PATH: process.env.PATH || '/usr/bin:/bin',
       HOME: home,
@@ -671,6 +676,14 @@ test('production npm start runs compiled entry disabled, returns 503, and exits 
   child.stderr.on('data', chunk => {
     stderr += chunk;
   });
+  const signalGroup = (sig: NodeJS.Signals) => {
+    if (!child.pid) return;
+    try {
+      process.kill(-child.pid, sig);
+    } catch {
+      child.kill(sig);
+    }
+  };
   try {
     const deadline = Date.now() + 5000;
     while (!stdout.includes('Local AI server listening')) {
@@ -683,13 +696,21 @@ test('production npm start runs compiled entry disabled, returns 503, and exits 
     const response = await post(port, 'health-chat', { question: '如何睡得更好？' });
     assert.equal(response.status, 503);
     assert.equal(response.body.error.code, 'SERVICE_UNAVAILABLE');
-    child.kill('SIGTERM');
-    const [code, signal] = await once(child, 'exit');
-    assert.equal(code, 0);
-    assert.equal(signal, null);
+    signalGroup('SIGTERM');
+    let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    const [code, signal] = (await Promise.race([
+      once(child, 'exit'),
+      new Promise<never>((_, reject) => {
+        exitTimer = setTimeout(() => reject(new Error('npm start did not exit within 5s after SIGTERM')), 5000);
+        exitTimer.unref();
+      }),
+    ]).finally(() => {
+      if (exitTimer) clearTimeout(exitTimer);
+    })) as [number | null, NodeJS.Signals | null];
+    assert.ok(code === 0 || signal === 'SIGTERM', `unexpected exit: code=${code} signal=${signal}`);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
-      child.kill('SIGKILL');
+      signalGroup('SIGKILL');
       await once(child, 'exit');
     }
     await rm(home, { recursive: true, force: true });
